@@ -8,12 +8,14 @@ class QuestionOption {
     required this.label,
     this.content,
     this.imageUrls,
+    this.score,
   });
 
   final String key;
   final String label;
   final Object? content;
   final List<String>? imageUrls;
+  final int? score;
 }
 
 /// Review state used to style selected, correct, and incorrect answers.
@@ -78,4 +80,54 @@ class QuestionMatrixCategory {
 
   final int id;
   final String label;
+}
+
+/// Rich text or an editable slot in fill-blank / annotation-combine prompts.
+@immutable
+class QuestionTextSegment {
+  const QuestionTextSegment.text(this.value) : slotIndex = null, isSlot = false;
+  const QuestionTextSegment.slot(this.slotIndex) : value = '', isSlot = true;
+
+  final String value;
+  final int? slotIndex;
+  final bool isSlot;
+}
+
+/// A drop target on an annotated image, positioned in percentages.
+@immutable
+class QuestionAnnotationHotspot {
+  const QuestionAnnotationHotspot({
+    required this.id,
+    required this.label,
+    required this.xPercent,
+    required this.yPercent,
+  });
+
+  final String id;
+  final String label;
+  final double xPercent;
+  final double yPercent;
+}
+
+/// A placed label on an annotated image.
+@immutable
+class QuestionAnnotationPlacement {
+  const QuestionAnnotationPlacement({
+    required this.label,
+    required this.xPercent,
+    required this.yPercent,
+    this.correct,
+  });
+
+  final String label;
+  final double xPercent;
+  final double yPercent;
+  final bool? correct;
+}
+
+/// Two adjacent digits used by Pauli and Kraepelin-style arithmetic games.
+@immutable
+class QuestionArithmeticColumn {
+  const QuestionArithmeticColumn({required this.digits});
+  final List<int> digits;
 }

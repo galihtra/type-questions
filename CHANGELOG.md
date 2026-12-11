@@ -1,3 +1,10 @@
+## 0.2.0
+
+- Add reusable score-choice, writing, arranging-word, fill-blank, and speech inputs.
+- Add annotation-image and annotation-combine inputs with host-owned data models.
+- Add Pauli and Kraepelin arithmetic grids with an external timer/scoring contract.
+- Add neutral text-segment, annotation, and arithmetic-game models.
+
 ## 0.1.0
 
 - Add rich text, HTML/Markdown, LaTeX, and image question content rendering.
