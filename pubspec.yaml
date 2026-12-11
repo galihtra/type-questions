@@ -1,0 +1,12 @@
+name: flutter_question_kit
+description: Reusable Flutter question content and answer widgets.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.10.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_math_fork: ^0.7.4
