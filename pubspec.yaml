@@ -1,7 +1,9 @@
 name: flutter_question_kit
-description: Reusable Flutter question content and answer widgets.
-publish_to: none
+description: Reusable Flutter widgets for rich question content and configurable quiz answer inputs.
 version: 0.1.0
+homepage: https://github.com/galihtra/type-questions
+repository: https://github.com/galihtra/type-questions
+issue_tracker: https://github.com/galihtra/type-questions/issues
 
 environment:
   sdk: ^3.10.4

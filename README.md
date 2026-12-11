@@ -2,14 +2,15 @@
 
 Standalone Flutter package for reusable question content and answer input widgets.
 
+Install with `flutter pub add flutter_question_kit` or add the package to your
+`pubspec.yaml`. The package is hosted on pub.dev; applications do not need to
+depend on the Git repository directly.
+
 ## Add to a Flutter project
 
 ```yaml
 dependencies:
-  flutter_question_kit:
-    git:
-      url: git@github.com:edutek-lokatara/flutter-question-kit.git
-      ref: v0.1.0
+  flutter_question_kit: ^0.1.0
 ```
 
 ## Rich question content
