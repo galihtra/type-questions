@@ -108,6 +108,7 @@ class QuestionWritingInput extends StatelessWidget {
     super.key,
     this.prompt,
     this.promptContent,
+    this.promptImageUrls,
     this.sampleAnswer,
     this.review,
     this.minLines = 6,
@@ -118,6 +119,7 @@ class QuestionWritingInput extends StatelessWidget {
 
   final String? prompt;
   final Object? promptContent;
+  final List<String>? promptImageUrls;
   final String value;
   final bool enabled;
   final ValueChanged<String> onChanged;
@@ -137,6 +139,7 @@ class QuestionWritingInput extends StatelessWidget {
         QuestionRichContent(
           value: promptContent ?? prompt,
           text: prompt,
+          imageUrls: promptImageUrls,
           textStyle: style.contentTextStyle,
         ),
         const SizedBox(height: 16),
@@ -235,6 +238,7 @@ class QuestionArrangingWordInput extends StatelessWidget {
     super.key,
     this.prompt,
     this.promptContent,
+    this.promptImageUrls,
     this.style = const QuestionInputStyle(),
   });
 
@@ -245,6 +249,7 @@ class QuestionArrangingWordInput extends StatelessWidget {
   final ValueChanged<int> onRemoveAt;
   final String? prompt;
   final Object? promptContent;
+  final List<String>? promptImageUrls;
   final QuestionInputStyle style;
 
   @override
@@ -257,7 +262,11 @@ class QuestionArrangingWordInput extends StatelessWidget {
       children: <Widget>[
         if ((prompt?.trim().isNotEmpty ?? false) ||
             promptContent != null) ...<Widget>[
-          QuestionRichContent(value: promptContent ?? prompt, text: prompt),
+          QuestionRichContent(
+            value: promptContent ?? prompt,
+            text: prompt,
+            imageUrls: promptImageUrls,
+          ),
           const SizedBox(height: 14),
         ],
         Text(
@@ -314,6 +323,109 @@ class QuestionArrangingWordInput extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Read-only review for a word-ordering answer.
+class QuestionArrangingWordReview extends StatelessWidget {
+  const QuestionArrangingWordReview({
+    required this.options,
+    required this.userKeys,
+    required this.correctKeys,
+    required this.availableKeys,
+    required this.isCorrect,
+    super.key,
+    this.style = const QuestionInputStyle(),
+    this.userTitle = 'Your answer',
+    this.correctTitle = 'Correct order',
+    this.availableTitle = 'Available words',
+    this.emptyAnswerText = 'Not answered',
+  });
+
+  final List<QuestionOption> options;
+  final List<String> userKeys;
+  final List<String> correctKeys;
+  final List<String> availableKeys;
+  final bool isCorrect;
+  final QuestionInputStyle style;
+  final String userTitle;
+  final String correctTitle;
+  final String availableTitle;
+  final String emptyAnswerText;
+
+  @override
+  Widget build(BuildContext context) {
+    final byKey = <String, QuestionOption>{
+      for (final option in options) option.key: option,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _section(
+          context,
+          userTitle,
+          userKeys,
+          byKey,
+          color: style.selectedColor ?? Theme.of(context).colorScheme.primary,
+          emptyText: emptyAnswerText,
+        ),
+        if (!isCorrect && correctKeys.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 14),
+          _section(
+            context,
+            correctTitle,
+            correctKeys,
+            byKey,
+            color: style.correctColor ?? Colors.green.shade700,
+          ),
+        ],
+        if (availableKeys.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 14),
+          _section(
+            context,
+            availableTitle,
+            availableKeys,
+            byKey,
+            color: style.textColor ?? Theme.of(context).colorScheme.onSurface,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _section(
+    BuildContext context,
+    String title,
+    List<String> keys,
+    Map<String, QuestionOption> byKey, {
+    required Color color,
+    String? emptyText,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      Text(title, style: Theme.of(context).textTheme.labelLarge),
+      const SizedBox(height: 8),
+      if (keys.isEmpty && emptyText != null)
+        Text(emptyText, style: Theme.of(context).textTheme.bodyMedium)
+      else
+        Wrap(
+          spacing: style.optionSpacing,
+          runSpacing: style.optionSpacing,
+          children: <Widget>[
+            for (final key in keys)
+              Chip(
+                label: QuestionRichContent(
+                  value: byKey[key]?.content ?? byKey[key]?.label ?? key,
+                  text: byKey[key]?.label ?? key,
+                  imageUrls: byKey[key]?.imageUrls,
+                  textStyle: style.contentTextStyle?.copyWith(color: color),
+                  imageHeight: 70,
+                ),
+                side: BorderSide(color: style.borderColor ?? color),
+              ),
+          ],
+        ),
+    ],
+  );
 }
 
 /// Fill-in-the-blank input driven by host-parsed segments and values.

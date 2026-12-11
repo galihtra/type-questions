@@ -1,3 +1,8 @@
+## 0.2.1
+
+- Add a reusable read-only review widget for arranging-word answers.
+- Allow prompt image URLs to be supplied to writing and arranging-word inputs.
+
 ## 0.2.0
 
 - Add reusable score-choice, writing, arranging-word, fill-blank, and speech inputs.
