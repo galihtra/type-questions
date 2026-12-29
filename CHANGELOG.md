@@ -1,3 +1,9 @@
+## 0.3.0
+
+- Add a matching-word input with pair selection, review states, and connecting lines.
+- Allow host builders for fill-blank fields, arranging-word chips, annotation pieces, and speech transcripts.
+- Let arranging-word inputs hide the default helper copy and render duplicate words by unique keys.
+
 ## 0.2.1
 
 - Add a reusable read-only review widget for arranging-word answers.

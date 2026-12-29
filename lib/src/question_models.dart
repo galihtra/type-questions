@@ -131,3 +131,38 @@ class QuestionArithmeticColumn {
   const QuestionArithmeticColumn({required this.digits});
   final List<int> digits;
 }
+
+/// One left/right pair for a matching-word question.
+@immutable
+class QuestionMatchingPair {
+  const QuestionMatchingPair({
+    required this.id,
+    required this.left,
+    required this.right,
+  });
+
+  final String id;
+  final String left;
+  final String right;
+}
+
+/// Visual status for a matching card or connector.
+enum QuestionMatchingStatus { idle, active, connected, correct, incorrect }
+
+/// Fill-blank field metadata passed to a host field builder.
+@immutable
+class QuestionFillBlankFieldData {
+  const QuestionFillBlankFieldData({
+    required this.index,
+    required this.value,
+    required this.enabled,
+    required this.onChanged,
+    this.correct,
+  });
+
+  final int index;
+  final String value;
+  final bool enabled;
+  final bool? correct;
+  final ValueChanged<String> onChanged;
+}

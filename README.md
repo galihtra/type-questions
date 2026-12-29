@@ -67,6 +67,22 @@ QuestionMatrixInput(
 )
 ```
 
+## Matching words
+
+```dart
+QuestionMatchingInput(
+  pairs: const [
+    QuestionMatchingPair(id: '1', left: 'Hello', right: 'Halo'),
+    QuestionMatchingPair(id: '2', left: 'Thanks', right: 'Terima kasih'),
+  ],
+  selected: selections,
+  enabled: true,
+  reviewMode: isReview,
+  shuffleSeed: step,
+  onChanged: onMatchingChanged,
+)
+```
+
 ## Ownership boundary
 
 ## Other question types
@@ -84,6 +100,7 @@ The package includes reusable components for these types:
 | Annotation image | `QuestionAnnotationInput` | image URL, hotspot coordinates, placements |
 | Annotation combine | `QuestionAnnotationCombineInput` | sentence segments, word bank, filled slots |
 | Speech response | `QuestionSpeechInput` | recognized text and optional recording control |
+| Matching words | `QuestionMatchingInput` | pairs, selections, shuffle seed, review mode |
 | Kraepelin / Pauli | `QuestionKraepelinInput`, `QuestionPauliInput` | digit columns, answers, active position, timer and scoring state |
 
 Example fill-blank input:

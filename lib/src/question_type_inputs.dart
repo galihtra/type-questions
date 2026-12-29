@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'question_inputs.dart';
@@ -227,6 +229,15 @@ class _WritingCard extends StatelessWidget {
   );
 }
 
+typedef QuestionArrangingChipBuilder =
+    Widget Function(
+      BuildContext context,
+      QuestionOption option,
+      bool selected,
+      bool enabled,
+      VoidCallback? onTap,
+    );
+
 /// Word ordering input used by arranging-word questions.
 class QuestionArrangingWordInput extends StatelessWidget {
   const QuestionArrangingWordInput({
@@ -240,6 +251,13 @@ class QuestionArrangingWordInput extends StatelessWidget {
     this.promptContent,
     this.promptImageUrls,
     this.style = const QuestionInputStyle(),
+    this.showHint = true,
+    this.hintText = 'Tap words to build the answer',
+    this.emptyAnswerText = 'Your answer will appear here.',
+    this.answerArea,
+    this.chipBuilder,
+    this.bankAlignment = WrapAlignment.start,
+    this.showUsedBankItems = false,
   });
 
   final List<QuestionOption> options;
@@ -251,6 +269,13 @@ class QuestionArrangingWordInput extends StatelessWidget {
   final Object? promptContent;
   final List<String>? promptImageUrls;
   final QuestionInputStyle style;
+  final bool showHint;
+  final String hintText;
+  final String emptyAnswerText;
+  final Widget? answerArea;
+  final QuestionArrangingChipBuilder? chipBuilder;
+  final WrapAlignment bankAlignment;
+  final bool showUsedBankItems;
 
   @override
   Widget build(BuildContext context) {
@@ -269,59 +294,93 @@ class QuestionArrangingWordInput extends StatelessWidget {
           ),
           const SizedBox(height: 14),
         ],
-        Text(
-          'Tap words to build the answer',
-          style: Theme.of(context).textTheme.labelLarge,
-        ),
-        const SizedBox(height: 8),
-        Container(
-          constraints: const BoxConstraints(minHeight: 68),
-          padding: style.padding,
-          decoration: BoxDecoration(
-            border: Border.all(
-              color:
-                  style.borderColor ??
-                  Theme.of(context).colorScheme.outlineVariant,
-            ),
-            borderRadius: BorderRadius.circular(style.radius),
-          ),
-          child: selectedKeys.isEmpty
-              ? const Text('Your answer will appear here.')
-              : Wrap(
-                  spacing: 7,
-                  runSpacing: 7,
-                  children: <Widget>[
-                    for (var index = 0; index < selectedKeys.length; index++)
-                      InputChip(
-                        label: Text(
-                          byKey[selectedKeys[index]]?.label ??
-                              selectedKeys[index],
-                        ),
-                        onDeleted: enabled ? () => onRemoveAt(index) : null,
-                      ),
-                  ],
+        if (showHint) ...<Widget>[
+          Text(hintText, style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 8),
+        ],
+        answerArea ??
+            Container(
+              constraints: const BoxConstraints(minHeight: 68),
+              padding: style.padding,
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color:
+                      style.borderColor ??
+                      Theme.of(context).colorScheme.outlineVariant,
                 ),
-        ),
+                borderRadius: BorderRadius.circular(style.radius),
+              ),
+              child: selectedKeys.isEmpty
+                  ? Text(emptyAnswerText)
+                  : Wrap(
+                      spacing: 7,
+                      runSpacing: 7,
+                      children: <Widget>[
+                        for (
+                          var index = 0;
+                          index < selectedKeys.length;
+                          index++
+                        )
+                          _selectedChip(
+                            context,
+                            byKey[selectedKeys[index]] ??
+                                QuestionOption(
+                                  key: selectedKeys[index],
+                                  label: selectedKeys[index],
+                                ),
+                            index,
+                          ),
+                      ],
+                    ),
+            ),
         const SizedBox(height: 14),
         Wrap(
           spacing: 8,
           runSpacing: 8,
+          alignment: bankAlignment,
           children: <Widget>[
             for (final option in options)
-              if (!selectedKeys.contains(option.key))
-                ActionChip(
-                  label: QuestionRichContent(
-                    value: option.content ?? option.label,
-                    text: option.label,
-                    imageUrls: option.imageUrls,
-                    imageHeight: 70,
-                  ),
-                  onPressed: enabled ? () => onAdd(option.key) : null,
-                ),
+              if (showUsedBankItems || !_isUsed(option.key))
+                chipBuilder?.call(
+                      context,
+                      option,
+                      _isUsed(option.key),
+                      enabled && !_isUsed(option.key),
+                      enabled && !_isUsed(option.key)
+                          ? () => onAdd(option.key)
+                          : null,
+                    ) ??
+                    ActionChip(
+                      label: QuestionRichContent(
+                        value: option.content ?? option.label,
+                        text: option.label,
+                        imageUrls: option.imageUrls,
+                        imageHeight: 70,
+                      ),
+                      onPressed: enabled && !_isUsed(option.key)
+                          ? () => onAdd(option.key)
+                          : null,
+                    ),
           ],
         ),
       ],
     );
+  }
+
+  bool _isUsed(String key) => selectedKeys.contains(key);
+
+  Widget _selectedChip(BuildContext context, QuestionOption option, int index) {
+    return chipBuilder?.call(
+          context,
+          option,
+          true,
+          enabled,
+          enabled ? () => onRemoveAt(index) : null,
+        ) ??
+        InputChip(
+          label: Text(option.label),
+          onDeleted: enabled ? () => onRemoveAt(index) : null,
+        );
   }
 }
 
@@ -429,6 +488,12 @@ class QuestionArrangingWordReview extends StatelessWidget {
 }
 
 /// Fill-in-the-blank input driven by host-parsed segments and values.
+typedef QuestionFillBlankTextBuilder =
+    Widget Function(BuildContext context, String text);
+
+typedef QuestionFillBlankFieldBuilder =
+    Widget Function(BuildContext context, QuestionFillBlankFieldData data);
+
 class QuestionFillBlankInput extends StatelessWidget {
   const QuestionFillBlankInput({
     required this.segments,
@@ -440,6 +505,10 @@ class QuestionFillBlankInput extends StatelessWidget {
     this.reviewMode = false,
     this.style = const QuestionInputStyle(),
     this.hintText = 'Answer',
+    this.textBuilder,
+    this.fieldBuilder,
+    this.spacing = 4,
+    this.runSpacing = 10,
   });
 
   final List<QuestionTextSegment> segments;
@@ -450,33 +519,50 @@ class QuestionFillBlankInput extends StatelessWidget {
   final bool reviewMode;
   final QuestionInputStyle style;
   final String hintText;
+  final QuestionFillBlankTextBuilder? textBuilder;
+  final QuestionFillBlankFieldBuilder? fieldBuilder;
+  final double spacing;
+  final double runSpacing;
 
   @override
   Widget build(BuildContext context) => Wrap(
     crossAxisAlignment: WrapCrossAlignment.center,
-    spacing: 4,
-    runSpacing: 10,
+    spacing: spacing,
+    runSpacing: runSpacing,
     children: <Widget>[
       for (final segment in segments)
         if (!segment.isSlot)
-          Text.rich(
-            TextSpan(
-              children: responseTextSpans(
-                segment.value,
-                style: style.contentTextStyle,
-              ),
-            ),
-          )
+          textBuilder?.call(context, segment.value) ??
+              Text.rich(
+                TextSpan(
+                  children: responseTextSpans(
+                    segment.value,
+                    style: style.contentTextStyle,
+                  ),
+                ),
+              )
         else
-          _BlankField(
-            index: segment.slotIndex ?? 0,
-            value: _value(segment.slotIndex ?? 0),
-            enabled: enabled && !reviewMode,
-            hintText: hintText,
-            style: style,
-            isCorrect: reviewMode && _matches(segment.slotIndex ?? 0),
-            onChanged: (value) => onChangedAt(segment.slotIndex ?? 0, value),
-          ),
+          fieldBuilder?.call(
+                context,
+                QuestionFillBlankFieldData(
+                  index: segment.slotIndex ?? 0,
+                  value: _value(segment.slotIndex ?? 0),
+                  enabled: enabled && !reviewMode,
+                  correct: reviewMode ? _matches(segment.slotIndex ?? 0) : null,
+                  onChanged: (value) =>
+                      onChangedAt(segment.slotIndex ?? 0, value),
+                ),
+              ) ??
+              _BlankField(
+                index: segment.slotIndex ?? 0,
+                value: _value(segment.slotIndex ?? 0),
+                enabled: enabled && !reviewMode,
+                hintText: hintText,
+                style: style,
+                isCorrect: reviewMode && _matches(segment.slotIndex ?? 0),
+                onChanged: (value) =>
+                    onChangedAt(segment.slotIndex ?? 0, value),
+              ),
     ],
   );
 
@@ -626,6 +712,26 @@ class QuestionAnnotationCombineInput extends StatelessWidget {
       _slotHasValue(index) ? filled[index] : '________';
 }
 
+typedef QuestionAnnotationImageBuilder =
+    Widget Function(BuildContext context, String imageUrl, double width);
+
+typedef QuestionAnnotationZoneBuilder =
+    Widget Function(
+      BuildContext context,
+      QuestionAnnotationHotspot hotspot,
+      double width,
+      double height,
+    );
+
+typedef QuestionAnnotationChipBuilder =
+    Widget Function(
+      BuildContext context,
+      String label,
+      bool placed,
+      bool? correct,
+      VoidCallback? onTap,
+    );
+
 /// Draggable word-bank labels placed onto hotspots in an image.
 class QuestionAnnotationInput extends StatefulWidget {
   const QuestionAnnotationInput({
@@ -639,6 +745,15 @@ class QuestionAnnotationInput extends StatefulWidget {
     this.aspectRatio = 16 / 9,
     this.style = const QuestionInputStyle(),
     this.reviewMode = false,
+    this.imageBuilder,
+    this.zoneBuilder,
+    this.chipBuilder,
+    this.bankChipBuilder,
+    this.zoneWidth = 104,
+    this.zoneHeight = 40,
+    this.bankColumns,
+    this.fitImageWidth = false,
+    this.snapRadiusPercent = 0,
   });
 
   final String imageUrl;
@@ -650,6 +765,15 @@ class QuestionAnnotationInput extends StatefulWidget {
   final double aspectRatio;
   final QuestionInputStyle style;
   final bool reviewMode;
+  final QuestionAnnotationImageBuilder? imageBuilder;
+  final QuestionAnnotationZoneBuilder? zoneBuilder;
+  final QuestionAnnotationChipBuilder? chipBuilder;
+  final QuestionAnnotationChipBuilder? bankChipBuilder;
+  final double zoneWidth;
+  final double zoneHeight;
+  final int? bankColumns;
+  final bool fitImageWidth;
+  final double snapRadiusPercent;
 
   @override
   State<QuestionAnnotationInput> createState() =>
@@ -658,6 +782,8 @@ class QuestionAnnotationInput extends StatefulWidget {
 
 class _QuestionAnnotationInputState extends State<QuestionAnnotationInput> {
   String? _selectedLabel;
+  final _boardKey = GlobalKey();
+  double? _boardHeight;
 
   void _place(String label, QuestionAnnotationHotspot hotspot) {
     final next = <QuestionAnnotationPlacement>[
@@ -679,19 +805,48 @@ class _QuestionAnnotationInputState extends State<QuestionAnnotationInput> {
     final placed = widget.placements
         .map((item) => item.label.toLowerCase())
         .toSet();
-    return Column(
-      children: <Widget>[
-        AspectRatio(
-          aspectRatio: widget.aspectRatio,
-          child: LayoutBuilder(
-            builder: (context, constraints) => Stack(
-              fit: StackFit.expand,
+    final board = LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final height = widget.fitImageWidth
+            ? (_boardHeight ?? width * 0.62)
+            : width / widget.aspectRatio;
+        if (widget.fitImageWidth) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final box =
+                _boardKey.currentContext?.findRenderObject() as RenderBox?;
+            if (box == null || !box.hasSize || !mounted) return;
+            if (_boardHeight == box.size.height) return;
+            setState(() => _boardHeight = box.size.height);
+          });
+        }
+        return DragTarget<String>(
+          onWillAcceptWithDetails: (_) =>
+              widget.enabled &&
+              !widget.reviewMode &&
+              widget.snapRadiusPercent > 0,
+          onAcceptWithDetails: (details) =>
+              _snapDrop(details.data, details.offset, width, height),
+          builder: (context, _, _) => SizedBox(
+            key: _boardKey,
+            width: width,
+            height: widget.fitImageWidth ? null : height,
+            child: Stack(
+              fit: widget.fitImageWidth ? StackFit.loose : StackFit.expand,
               children: <Widget>[
-                Image.network(widget.imageUrl, fit: BoxFit.contain),
+                widget.imageBuilder?.call(context, widget.imageUrl, width) ??
+                    Image.network(
+                      widget.imageUrl,
+                      width: width,
+                      fit: widget.fitImageWidth
+                          ? BoxFit.fitWidth
+                          : BoxFit.contain,
+                    ),
                 for (final hotspot in widget.hotspots)
                   Positioned(
-                    left: constraints.maxWidth * hotspot.xPercent / 100 - 52,
-                    top: constraints.maxHeight * hotspot.yPercent / 100 - 20,
+                    left: width * hotspot.xPercent / 100 - widget.zoneWidth / 2,
+                    top:
+                        height * hotspot.yPercent / 100 - widget.zoneHeight / 2,
                     child: DragTarget<String>(
                       onWillAcceptWithDetails: (_) =>
                           widget.enabled && !widget.reviewMode,
@@ -701,99 +856,180 @@ class _QuestionAnnotationInputState extends State<QuestionAnnotationInput> {
                         onTap: widget.enabled && _selectedLabel != null
                             ? () => _place(_selectedLabel!, hotspot)
                             : null,
-                        child: Container(
-                          constraints: const BoxConstraints(
-                            minWidth: 84,
-                            minHeight: 34,
-                          ),
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: candidates.isNotEmpty
-                                ? Theme.of(context).colorScheme.primaryContainer
-                                : Theme.of(
-                                    context,
-                                  ).colorScheme.surface.withValues(alpha: .9),
-                            border: Border.all(
-                              color:
-                                  widget.style.selectedColor ??
-                                  Theme.of(context).colorScheme.primary,
+                        child:
+                            widget.zoneBuilder?.call(
+                              context,
+                              hotspot,
+                              widget.zoneWidth,
+                              widget.zoneHeight,
+                            ) ??
+                            Container(
+                              constraints: BoxConstraints(
+                                minWidth: widget.zoneWidth,
+                                minHeight: widget.zoneHeight,
+                              ),
+                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: candidates.isNotEmpty
+                                    ? Theme.of(
+                                        context,
+                                      ).colorScheme.primaryContainer
+                                    : Theme.of(context).colorScheme.surface
+                                          .withValues(alpha: .9),
+                                border: Border.all(
+                                  color:
+                                      widget.style.selectedColor ??
+                                      Theme.of(context).colorScheme.primary,
+                                ),
+                                borderRadius: BorderRadius.circular(
+                                  widget.style.radius,
+                                ),
+                              ),
+                              child: Text(
+                                _placementAt(hotspot)?.label ?? hotspot.label,
+                                textAlign: TextAlign.center,
+                              ),
                             ),
-                            borderRadius: BorderRadius.circular(
-                              widget.style.radius,
-                            ),
-                          ),
-                          child: Text(
-                            _placementAt(hotspot)?.label ?? hotspot.label,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
                       ),
                     ),
                   ),
                 for (final placement in widget.placements)
                   Positioned(
-                    left: constraints.maxWidth * placement.xPercent / 100 - 52,
-                    top: constraints.maxHeight * placement.yPercent / 100 - 20,
-                    child: IgnorePointer(
-                      child: Chip(
-                        label: Text(placement.label),
-                        backgroundColor: placement.correct == true
-                            ? (widget.style.correctColor?.withValues(
-                                    alpha: .2,
-                                  ) ??
-                                  Colors.green.shade100)
-                            : placement.correct == false
-                            ? (widget.style.incorrectColor?.withValues(
-                                    alpha: .2,
-                                  ) ??
-                                  Colors.red.shade100)
-                            : widget.style.backgroundColor,
-                      ),
-                    ),
+                    left:
+                        width * placement.xPercent / 100 - widget.zoneWidth / 2,
+                    top:
+                        height * placement.yPercent / 100 -
+                        widget.zoneHeight / 2,
+                    child:
+                        widget.chipBuilder?.call(
+                          context,
+                          placement.label,
+                          true,
+                          placement.correct,
+                          widget.enabled && !widget.reviewMode
+                              ? () => widget.onChanged([
+                                  for (final item in widget.placements)
+                                    if (item != placement) item,
+                                ])
+                              : null,
+                        ) ??
+                        IgnorePointer(
+                          child: Chip(
+                            label: Text(placement.label),
+                            backgroundColor: placement.correct == true
+                                ? (widget.style.correctColor?.withValues(
+                                        alpha: .2,
+                                      ) ??
+                                      Colors.green.shade100)
+                                : placement.correct == false
+                                ? (widget.style.incorrectColor?.withValues(
+                                        alpha: .2,
+                                      ) ??
+                                      Colors.red.shade100)
+                                : widget.style.backgroundColor,
+                          ),
+                        ),
                   ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            for (final label in widget.bank.where(
-              (label) => !placed.contains(label.toLowerCase()),
-            ))
-              Draggable<String>(
-                data: label,
-                maxSimultaneousDrags: widget.enabled && !widget.reviewMode
-                    ? 1
-                    : 0,
-                feedback: Material(
-                  elevation: 4,
-                  child: Chip(label: Text(label)),
-                ),
-                child: ActionChip(
-                  label: Text(label),
-                  backgroundColor: _selectedLabel == label
-                      ? widget.style.selectedColor?.withValues(alpha: .2)
-                      : null,
-                  onPressed: widget.enabled && !widget.reviewMode
-                      ? () => setState(
-                          () => _selectedLabel = _selectedLabel == label
-                              ? null
-                              : label,
-                        )
-                      : null,
-                ),
+        );
+      },
+    );
+    final bankItems = [
+      for (final label in widget.bank.where(
+        (label) => !placed.contains(label.toLowerCase()),
+      ))
+        Draggable<String>(
+          data: label,
+          maxSimultaneousDrags: widget.enabled && !widget.reviewMode ? 1 : 0,
+          feedback: Material(
+            elevation: 4,
+            child:
+                widget.bankChipBuilder?.call(
+                  context,
+                  label,
+                  false,
+                  null,
+                  null,
+                ) ??
+                Chip(label: Text(label)),
+          ),
+          child:
+              widget.bankChipBuilder?.call(
+                context,
+                label,
+                false,
+                null,
+                widget.enabled && !widget.reviewMode
+                    ? () => setState(
+                        () => _selectedLabel = _selectedLabel == label
+                            ? null
+                            : label,
+                      )
+                    : null,
+              ) ??
+              ActionChip(
+                label: Text(label),
+                backgroundColor: _selectedLabel == label
+                    ? widget.style.selectedColor?.withValues(alpha: .2)
+                    : null,
+                onPressed: widget.enabled && !widget.reviewMode
+                    ? () => setState(
+                        () => _selectedLabel = _selectedLabel == label
+                            ? null
+                            : label,
+                      )
+                    : null,
               ),
-          ],
         ),
+    ];
+    return Column(
+      children: <Widget>[
+        if (widget.fitImageWidth)
+          board
+        else
+          AspectRatio(aspectRatio: widget.aspectRatio, child: board),
+        const SizedBox(height: 12),
+        if (widget.bankColumns != null)
+          GridView.count(
+            crossAxisCount: widget.bankColumns!,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 3.4,
+            children: bankItems,
+          )
+        else
+          Wrap(spacing: 8, runSpacing: 8, children: bankItems),
       ],
     );
+  }
+
+  void _snapDrop(String label, Offset global, double width, double height) {
+    final box = _boardKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final local = box.globalToLocal(global);
+    final x = local.dx / width * 100;
+    final y = local.dy / height * 100;
+    QuestionAnnotationHotspot? nearest;
+    var best = widget.snapRadiusPercent;
+    for (final hotspot in widget.hotspots) {
+      final dx = x - hotspot.xPercent;
+      final dy = y - hotspot.yPercent;
+      final value = math.sqrt(dx * dx + dy * dy);
+      if (value <= best) {
+        best = value;
+        nearest = hotspot;
+      }
+    }
+    if (nearest == null) return;
+    _place(label, nearest);
   }
 
   QuestionAnnotationPlacement? _placementAt(QuestionAnnotationHotspot hotspot) {
@@ -815,6 +1051,8 @@ class QuestionSpeechInput extends StatelessWidget {
     super.key,
     this.hintText = 'Type the recognized speech',
     this.recordControlBuilder,
+    this.transcriptBuilder,
+    this.showTextField = true,
     this.style = const QuestionInputStyle(),
   });
   final String value;
@@ -822,22 +1060,27 @@ class QuestionSpeechInput extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final String hintText;
   final Widget Function(BuildContext context)? recordControlBuilder;
+  final Widget Function(BuildContext context, String value)? transcriptBuilder;
+  final bool showTextField;
   final QuestionInputStyle style;
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
-      TextFormField(
-        initialValue: value,
-        enabled: enabled,
-        minLines: 2,
-        maxLines: 6,
-        onChanged: onChanged,
-        decoration: InputDecoration(
-          hintText: hintText,
-          alignLabelWithHint: true,
+      if (transcriptBuilder != null)
+        transcriptBuilder!(context, value)
+      else if (showTextField)
+        TextFormField(
+          initialValue: value,
+          enabled: enabled,
+          minLines: 2,
+          maxLines: 6,
+          onChanged: onChanged,
+          decoration: InputDecoration(
+            hintText: hintText,
+            alignLabelWithHint: true,
+          ),
         ),
-      ),
       if (recordControlBuilder != null) ...<Widget>[
         const SizedBox(height: 8),
         recordControlBuilder!(context),
