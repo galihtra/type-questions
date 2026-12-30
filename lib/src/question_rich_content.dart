@@ -15,6 +15,7 @@ class QuestionRichContent extends StatelessWidget {
     this.imageFit = BoxFit.contain,
     this.spacing = 10,
     this.imageUrls,
+    this.shrinkWrap = false,
     super.key,
   });
 
@@ -30,6 +31,10 @@ class QuestionRichContent extends StatelessWidget {
   final BoxFit imageFit;
   final double spacing;
   final List<String>? imageUrls;
+
+  /// Sizes the content to its text and images instead of filling the
+  /// available width, which suits chips and other inline containers.
+  final bool shrinkWrap;
 
   @override
   Widget build(BuildContext context) {
@@ -52,39 +57,43 @@ class QuestionRichContent extends StatelessWidget {
           });
     if (!hasText && images.isEmpty) return const SizedBox.shrink();
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final imageWidth = constraints.hasBoundedWidth
-            ? constraints.maxWidth
-            : MediaQuery.sizeOf(context).width;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (hasText)
-              SizedBox(
-                width: double.infinity,
-                child: plainFastPath
-                    ? Text(
-                        html,
-                        style: textStyle,
-                        textAlign: TextAlign.left,
-                        softWrap: true,
-                        overflow: TextOverflow.visible,
-                      )
-                    : _spansToWidgets(spans, textStyle, maxWidth: imageWidth),
-              ),
-            for (var index = 0; index < images.length; index++) ...<Widget>[
-              if (hasText || index > 0) SizedBox(height: spacing),
-              _ResponseNetworkImage(
-                url: images[index],
-                width: imageWidth,
-                maxHeight: imageHeight,
-              ),
-            ],
+    Widget content(double imageWidth) {
+      final Widget body = plainFastPath
+          ? Text(
+              html,
+              style: textStyle,
+              textAlign: TextAlign.left,
+              softWrap: true,
+              overflow: TextOverflow.visible,
+            )
+          : _spansToWidgets(spans, textStyle, maxWidth: imageWidth);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (hasText)
+            shrinkWrap ? body : SizedBox(width: double.infinity, child: body),
+          for (var index = 0; index < images.length; index++) ...<Widget>[
+            if (hasText || index > 0) SizedBox(height: spacing),
+            _ResponseNetworkImage(
+              url: images[index],
+              width: imageWidth,
+              maxHeight: imageHeight,
+              compact: shrinkWrap,
+            ),
           ],
-        );
-      },
+        ],
+      );
+    }
+
+    if (shrinkWrap) return content(min(imageHeight * 2, 240));
+
+    return LayoutBuilder(
+      builder: (context, constraints) => content(
+        constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width,
+      ),
     );
   }
 
@@ -115,11 +124,13 @@ class _ResponseNetworkImage extends StatefulWidget {
     required this.url,
     required this.width,
     required this.maxHeight,
+    this.compact = false,
   });
 
   final String url;
   final double width;
   final double maxHeight;
+  final bool compact;
 
   @override
   State<_ResponseNetworkImage> createState() => _ResponseNetworkImageState();
@@ -206,7 +217,9 @@ class _ResponseNetworkImageState extends State<_ResponseNetworkImage> {
 
   double get _displayHeight {
     final ratio = _aspectRatio;
-    if (ratio == null || ratio <= 0) return 72;
+    if (ratio == null || ratio <= 0) {
+      return widget.compact ? min(72, widget.maxHeight) : 72;
+    }
     // Match the website's `w-auto max-w-full`: small answer images keep their
     // intrinsic CSS size instead of being stretched to the full option width.
     // This is especially noticeable on IPDN session 1 question 24.
@@ -289,8 +302,10 @@ class _ResponseNetworkImageState extends State<_ResponseNetworkImage> {
                         color: Theme.of(context).colorScheme.error,
                       ),
                       SizedBox(width: 8),
-                      const Text('Gambar gagal dimuat'),
-                      SizedBox(width: 6),
+                      if (!widget.compact) ...<Widget>[
+                        const Text('Gambar gagal dimuat'),
+                        SizedBox(width: 6),
+                      ],
                       Icon(
                         Icons.refresh_rounded,
                         size: 18,

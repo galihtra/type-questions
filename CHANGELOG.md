@@ -1,3 +1,8 @@
+## 0.3.1
+
+- Fix a layout error in the default chips of arranging-word input and review widgets.
+- Add `shrinkWrap` to `QuestionRichContent` so content fits its size inside chips and other inline containers.
+
 ## 0.3.0
 
 - Add a matching-word input with pair selection, review states, and connecting lines.

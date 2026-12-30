@@ -11,7 +11,7 @@ depend on the Git repository directly.
 
 ```yaml
 dependencies:
-  flutter_question_kit: ^0.2.0
+  flutter_question_kit: ^0.3.1
 ```
 
 ## Rich question content

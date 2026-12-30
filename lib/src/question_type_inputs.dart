@@ -350,12 +350,17 @@ class QuestionArrangingWordInput extends StatelessWidget {
                           ? () => onAdd(option.key)
                           : null,
                     ) ??
-                    ActionChip(
+                    _RichContentChip(
+                      tappable: true,
+                      side: style.borderColor,
+                      backgroundColor: style.backgroundColor,
                       label: QuestionRichContent(
                         value: option.content ?? option.label,
                         text: option.label,
                         imageUrls: option.imageUrls,
+                        textStyle: style.contentTextStyle,
                         imageHeight: 70,
+                        shrinkWrap: true,
                       ),
                       onPressed: enabled && !_isUsed(option.key)
                           ? () => onAdd(option.key)
@@ -381,6 +386,53 @@ class QuestionArrangingWordInput extends StatelessWidget {
           label: Text(option.label),
           onDeleted: enabled ? () => onRemoveAt(index) : null,
         );
+  }
+}
+
+/// Chip-shaped container for [QuestionRichContent]. Material chips size
+/// their label with a dry layout, which math content does not measure
+/// reliably.
+class _RichContentChip extends StatelessWidget {
+  const _RichContentChip({
+    required this.label,
+    this.tappable = false,
+    this.onPressed,
+    this.side,
+    this.backgroundColor,
+  });
+
+  final Widget label;
+  final bool tappable;
+  final VoidCallback? onPressed;
+  final Color? side;
+  final Color? backgroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final disabled = tappable && onPressed == null;
+    Widget chip = Material(
+      color: backgroundColor ?? theme.colorScheme.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: side ?? theme.colorScheme.outlineVariant),
+      ),
+      child: InkWell(
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: DefaultTextStyle.merge(
+            style: theme.textTheme.labelLarge,
+            child: label,
+          ),
+        ),
+      ),
+    );
+    if (disabled) chip = Opacity(opacity: 0.38, child: chip);
+    return tappable
+        ? Semantics(button: true, enabled: !disabled, child: chip)
+        : chip;
   }
 }
 
@@ -471,15 +523,16 @@ class QuestionArrangingWordReview extends StatelessWidget {
           runSpacing: style.optionSpacing,
           children: <Widget>[
             for (final key in keys)
-              Chip(
+              _RichContentChip(
                 label: QuestionRichContent(
                   value: byKey[key]?.content ?? byKey[key]?.label ?? key,
                   text: byKey[key]?.label ?? key,
                   imageUrls: byKey[key]?.imageUrls,
                   textStyle: style.contentTextStyle?.copyWith(color: color),
                   imageHeight: 70,
+                  shrinkWrap: true,
                 ),
-                side: BorderSide(color: style.borderColor ?? color),
+                side: style.borderColor ?? color,
               ),
           ],
         ),
